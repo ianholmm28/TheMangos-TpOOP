@@ -2,7 +2,9 @@ package tarifas;
 
 import viajes.Viaje;
 
-public class PromocionPrimerViaje implements Promocion {
+import java.io.Serializable;
+
+public class PromocionPrimerViaje implements Promocion, Serializable {
 
     @Override
     public boolean aplica(Viaje viaje){

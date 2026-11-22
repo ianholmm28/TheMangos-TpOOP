@@ -4,9 +4,10 @@ import usuarios.PlanMensual;
 import usuarios.Usuario;
 import viajes.Viaje;
 
+import java.io.Serializable;
 import java.time.YearMonth;
 
-public class PromocionPlanMensual implements Promocion {
+public class PromocionPlanMensual implements Promocion, Serializable {
 
     @Override
     public boolean aplica(Viaje viaje) {

@@ -83,4 +83,8 @@ public class CalculadorTarifa {
     public List<Tarifa> getTarifas(){
         return new ArrayList<>(this.tarifas);
     }
+
+    public List<Promocion> getPromociones(){
+        return new ArrayList<>(this.promociones);
+    }
 }
