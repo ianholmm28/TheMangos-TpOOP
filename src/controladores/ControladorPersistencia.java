@@ -5,6 +5,9 @@ import estaciones.Traslado;
 import personal.Operador;
 import personal.Personal;
 import personal.Tecnico;
+import reclamos.Reclamo;
+import reservas.Reserva;
+import tarifas.Promocion;
 import tarifas.Tarifa;
 import usuarios.Usuario;
 import vehiculos.OrdenMantenimiento;
@@ -13,6 +16,7 @@ import viajes.Viaje;
 import tarifas.CalculadorTarifa;
 
 import java.io.*;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -28,6 +32,8 @@ public class ControladorPersistencia {
     private List<Viaje> viajes;
     private List<Traslado> traslados;
     private List<OrdenMantenimiento> ordenes;
+    private List<Reclamo> reclamos;
+    private List<Reserva> reservas;
 
     public ControladorPersistencia(
             Map<String, Usuario> usuarios,
@@ -40,6 +46,22 @@ public class ControladorPersistencia {
             List<Traslado> traslados,
             List<OrdenMantenimiento> ordenes,
             CalculadorTarifa calculador) {
+        this(usuarios, estaciones, vehiculos, personal, tecnicos, operadores, viajes, traslados, ordenes, new ArrayList<Reclamo>(), new ArrayList<Reserva>(), calculador);
+    }
+
+    public ControladorPersistencia(
+            Map<String, Usuario> usuarios,
+            Map<String, Estacion> estaciones,
+            Map<String, Vehiculo> vehiculos,
+            Map<String, Personal> personal,
+            Map<String, Tecnico> tecnicos,
+            Map<String, Operador> operadores,
+            List<Viaje> viajes,
+            List<Traslado> traslados,
+            List<OrdenMantenimiento> ordenes,
+            List<Reclamo> reclamos,
+            List<Reserva> reservas,
+            CalculadorTarifa calculador) {
         this.usuarios = usuarios;
         this.estaciones = estaciones;
         this.vehiculos = vehiculos;
@@ -49,6 +71,8 @@ public class ControladorPersistencia {
         this.viajes = viajes;
         this.traslados = traslados;
         this.ordenes = ordenes;
+        this.reclamos = (reclamos != null) ? reclamos : new ArrayList<Reclamo>();
+        this.reservas = (reservas != null) ? reservas : new ArrayList<Reserva>();
         this.calculador = calculador;
     }
 
@@ -72,6 +96,16 @@ public class ControladorPersistencia {
             for (Tarifa tarifa : tarifas){
                 this.calculador.agregarTarifa(tarifa);
             }
+            try {
+                List<Promocion> promociones = (List<Promocion>) ois.readObject();
+                for (Promocion promocion : promociones) {
+                    this.calculador.agregarPromocion(promocion);
+                }
+                this.reclamos.addAll((List<Reclamo>) ois.readObject());
+                this.reservas.addAll((List<Reserva>) ois.readObject());
+            } catch (EOFException e) {
+                // Archivo guardado en una versión anterior sin promociones, reclamos o reservas
+            }
         }
         catch (IOException | ClassNotFoundException e){
             System.out.println("Error de E/S: "+e.getMessage());
@@ -90,6 +124,9 @@ public class ControladorPersistencia {
             oos.writeObject(this.traslados);
             oos.writeObject(this.ordenes);
             oos.writeObject(this.calculador.getTarifas());
+            oos.writeObject(this.calculador.getPromociones());
+            oos.writeObject(this.reclamos);
+            oos.writeObject(this.reservas);
         }
         catch (IOException e){
             System.out.println("Error de E/S: "+e.getMessage());

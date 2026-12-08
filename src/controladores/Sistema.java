@@ -8,10 +8,17 @@ import personal.Administrador;
 import personal.Operador;
 import personal.Personal;
 import personal.Tecnico;
+import reclamos.Reclamo;
 import reloj.Reloj;
 import reloj.RelojSistema;
 import reportes.GeneradorReportes;
+import reservas.Reserva;
 import tarifas.CalculadorTarifa;
+import tarifas.Promocion;
+import tarifas.PromocionFinDeSemana;
+import tarifas.PromocionPlanMensual;
+import tarifas.PromocionPrimerViaje;
+import tarifas.PromocionRebalanceo;
 import tarifas.Tarifa;
 import usuarios.Usuario;
 import vehiculos.OrdenMantenimiento;
@@ -39,6 +46,8 @@ public class Sistema {
     private List<Viaje> viajes;
     private List<Traslado> traslados;
     private List<OrdenMantenimiento> ordenes;
+    private List<Reclamo> reclamos;
+    private List<Reserva> reservas;
     private List<String> avisosAlerta;
 
     private final ControladorUsuarios controladorUsuarios;
@@ -47,6 +56,8 @@ public class Sistema {
     private final ControladorMantenimiento controladorMantenimiento;
     private final ControladorAdministracion controladorAdministracion;
     private final ControladorPersistencia controladorPersistencia;
+    private final ControladorReclamos controladorReclamos;
+    private final ControladorReservas controladorReservas;
 
     public Sistema() {
         this(new RelojSistema());
@@ -55,8 +66,6 @@ public class Sistema {
     public Sistema(Reloj reloj) {
         this.reloj = (reloj != null) ? reloj : new RelojSistema();
         this.calculador = new CalculadorTarifa(this.reloj);
-        this.calculador.agregarPromocion(new tarifas.PromocionPrimerViaje());
-        this.calculador.agregarPromocion(new tarifas.PromocionPlanMensual());
 
         this.usuarios = new HashMap<>();
         this.estaciones = new HashMap<>();
@@ -67,9 +76,11 @@ public class Sistema {
         this.viajes = new ArrayList<>();
         this.traslados = new ArrayList<>();
         this.ordenes = new ArrayList<>();
+        this.reclamos = new ArrayList<>();
+        this.reservas = new ArrayList<>();
         this.avisosAlerta = new ArrayList<>();
 
-        this.controladorPersistencia = new ControladorPersistencia(usuarios, estaciones, vehiculos, personal, tecnicos, operadores, viajes, traslados, ordenes, calculador);
+        this.controladorPersistencia = new ControladorPersistencia(usuarios, estaciones, vehiculos, personal, tecnicos, operadores, viajes, traslados, ordenes, reclamos, reservas, calculador);
         this.controladorPersistencia.cargarDatos();
 
         this.controladorUsuarios = new ControladorUsuarios(usuarios, calculador, this.reloj);
@@ -77,12 +88,33 @@ public class Sistema {
         this.controladorEstaciones = new ControladorEstaciones(estaciones, operadores, traslados, avisosAlerta, this.reloj);
         this.controladorMantenimiento = new ControladorMantenimiento(vehiculos, tecnicos, ordenes, this.reloj);
         this.controladorAdministracion = new ControladorAdministracion(vehiculos, estaciones, personal, tecnicos, operadores, ordenes, calculador, this.reloj);
+        this.controladorReclamos = new ControladorReclamos(usuarios, operadores, reclamos, this.reloj);
+        this.controladorReservas = new ControladorReservas(usuarios, estaciones, reservas, viajes, avisosAlerta, calculador, this.reloj);
         this.generadorReportes = new GeneradorReportes(viajes, vehiculos, estaciones);
 
         cargarTarifasIniciales();
+        cargarPromocionesIniciales();
         cargarPersonalInicial();
 
         this.controladorViajes.controlarViajesVencidos();
+        this.controladorReclamos.controlarReclamosVencidos();
+        this.controladorReservas.controlarReservasVencidas();
+    }
+
+    private void cargarPromocionesIniciales() {
+        cargarPromocionSiFalta(new PromocionPrimerViaje());
+        cargarPromocionSiFalta(new PromocionPlanMensual());
+        cargarPromocionSiFalta(new PromocionFinDeSemana());
+        cargarPromocionSiFalta(new PromocionRebalanceo());
+    }
+
+    private void cargarPromocionSiFalta(Promocion nueva) {
+        for (Promocion existente : calculador.getPromociones()) {
+            if (existente.getClass().equals(nueva.getClass())) {
+                return;
+            }
+        }
+        calculador.agregarPromocion(nueva);
     }
 
     private void cargarTarifasIniciales() {
@@ -129,5 +161,7 @@ public class Sistema {
     public ControladorMantenimiento getControladorMantenimiento() { return controladorMantenimiento; }
     public ControladorAdministracion getControladorAdministracion() { return controladorAdministracion; }
     public ControladorPersistencia getControladorPersistencia() {return controladorPersistencia;}
+    public ControladorReclamos getControladorReclamos() { return controladorReclamos; }
+    public ControladorReservas getControladorReservas() { return controladorReservas; }
     public GeneradorReportes getGeneradorReportes() { return generadorReportes; }
 }
