@@ -107,4 +107,9 @@ public class PantallaPrincipalController extends Pantalla implements Initializab
     void irAAjustes(ActionEvent event) {
         irA("general/AjustesAplicacion.fxml");
     }
+
+    @FXML
+    void irAReclamos(ActionEvent event) {
+        irA("general/PantallaReclamos.fxml");
+    }
 }

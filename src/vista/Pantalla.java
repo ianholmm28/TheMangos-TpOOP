@@ -4,6 +4,8 @@ import controladores.ControladorAdministracion;
 import controladores.ControladorEstaciones;
 import controladores.ControladorMantenimiento;
 import controladores.ControladorPersistencia;
+import controladores.ControladorReclamos;
+import controladores.ControladorReservas;
 import controladores.ControladorUsuarios;
 import controladores.ControladorViajes;
 import controladores.Sistema;
@@ -24,6 +26,8 @@ public abstract class Pantalla {
     public ControladorMantenimiento getControladorMantenimiento() {return sistema.getControladorMantenimiento();}
     public ControladorAdministracion getControladorAdministracion() {return sistema.getControladorAdministracion();}
     public ControladorPersistencia getControladorPersistencia() {return sistema.getControladorPersistencia();}
+    public ControladorReclamos getControladorReclamos() {return sistema.getControladorReclamos();}
+    public ControladorReservas getControladorReservas() {return sistema.getControladorReservas();}
     public GeneradorReportes getGeneradorReportes() {return sistema.getGeneradorReportes();}
 
     // Cambia a otra pantalla, por ejemplo "general/PantallaPrincipal.fxml"

@@ -1,9 +1,11 @@
 package vista.general;
 
+import enums.TipoReserva;
 import estaciones.Estacion;
 import excepciones.ReglaNegocioException;
 import excepciones.UsuarioNoEncontradoException;
 import java.net.URL;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -12,10 +14,12 @@ import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.util.StringConverter;
+import reservas.Reserva;
 import usuarios.Usuario;
 import vehiculos.Vehiculo;
 import vista.Formato;
@@ -47,6 +51,16 @@ public class PantallaViajeController extends Pantalla implements Initializable {
     @FXML
     private Label lblResumen;
     @FXML
+    private ComboBox<TipoReserva> cmbTipoReserva;
+    @FXML
+    private Button btnReservar;
+    @FXML
+    private Label lblReservaActiva;
+    @FXML
+    private Button btnRetirarReserva;
+    @FXML
+    private Button btnCancelarReserva;
+    @FXML
     private Label lblMensaje;
 
     /**
@@ -76,6 +90,26 @@ public class PantallaViajeController extends Pantalla implements Initializable {
         cmbSalida.setConverter(conversor);
         cmbDestino.setConverter(conversor);
 
+        cmbTipoReserva.setConverter(new StringConverter<TipoReserva>() {
+            @Override
+            public String toString(TipoReserva tipo) {
+                if (tipo == null) {
+                    return "";
+                }
+                if (tipo == TipoReserva.EXTENDIDA) {
+                    return "Extendida (45 min - $500)";
+                }
+                return "Estándar (15 min - sin cargo)";
+            }
+
+            @Override
+            public TipoReserva fromString(String texto) {
+                return null;
+            }
+        });
+        cmbTipoReserva.setItems(FXCollections.observableArrayList(TipoReserva.values()));
+        cmbTipoReserva.setValue(TipoReserva.ESTANDAR);
+
         // Al cambiar la salida se muestran los vehiculos de esa estacion
         cmbSalida.valueProperty().addListener((obs, anterior, nueva) -> mostrarVehiculos(nueva));
         // Al cambiar el destino o el vehiculo se actualizan los lugares libres
@@ -98,8 +132,29 @@ public class PantallaViajeController extends Pantalla implements Initializable {
             if (estaciones.isEmpty()) {
                 lblSinVehiculos.setText("Todavía no hay estaciones cargadas");
             }
+            actualizarEstadoReserva();
         } catch (UsuarioNoEncontradoException e) {
             lblBienvenida.setText("Usuario no encontrado");
+        }
+    }
+
+    private void actualizarEstadoReserva() {
+        if (!Sesion.hayUsuario()) {
+            return;
+        }
+        getControladorReservas().controlarReservasVencidas();
+        Reserva activa = getControladorReservas().getReservaActiva(Sesion.getDocumento());
+        boolean hayReserva = (activa != null);
+        btnRetirarReserva.setDisable(!hayReserva);
+        btnCancelarReserva.setDisable(!hayReserva);
+        btnReservar.setDisable(hayReserva);
+        if (hayReserva) {
+            DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+            lblReservaActiva.setText("Reserva activa: " + activa.getVehiculo().getCodigo()
+                    + " en " + activa.getEstacion().getCodigo()
+                    + " hasta " + activa.getVencimiento().format(formato));
+        } else {
+            lblReservaActiva.setText("No tenés una reserva activa");
         }
     }
 
@@ -164,6 +219,59 @@ public class PantallaViajeController extends Pantalla implements Initializable {
             getControladorViajes().retirarVehiculo(Sesion.getDocumento(), salida.getCodigo(), vehiculo.getCodigo());
             DetalleViajeController.setDestinoElegido(destino.getCodigo());
             irA("general/DetalleViaje.fxml");
+        } catch (ReglaNegocioException e) {
+            mostrarError(lblMensaje, e.getMessage());
+        }
+    }
+
+    @FXML
+    void reservarVehiculo(ActionEvent event) {
+        Estacion salida = cmbSalida.getValue();
+        Vehiculo vehiculo = vehiculoElegido();
+        if (salida == null) {
+            mostrarError(lblMensaje, "Elegí la estación de salida");
+            return;
+        }
+        if (vehiculo == null) {
+            mostrarError(lblMensaje, "Elegí un vehículo de la lista");
+            return;
+        }
+        try {
+            Reserva reserva = getControladorReservas().reservarVehiculo(
+                    Sesion.getDocumento(), salida.getCodigo(), vehiculo.getCodigo(), cmbTipoReserva.getValue());
+            mostrarVehiculos(salida);
+            actualizarEstadoReserva();
+            mostrarExito(lblMensaje, "Reserva #" + reserva.getNumero() + " registrada para " + vehiculo.getCodigo());
+        } catch (ReglaNegocioException e) {
+            mostrarError(lblMensaje, e.getMessage());
+            mostrarVehiculos(salida);
+            actualizarEstadoReserva();
+        }
+    }
+
+    @FXML
+    void retirarConReserva(ActionEvent event) {
+        Estacion destino = cmbDestino.getValue();
+        try {
+            getControladorReservas().retirarConReserva(Sesion.getDocumento());
+            if (destino != null) {
+                DetalleViajeController.setDestinoElegido(destino.getCodigo());
+            }
+            irA("general/DetalleViaje.fxml");
+        } catch (ReglaNegocioException e) {
+            mostrarError(lblMensaje, e.getMessage());
+            mostrarVehiculos(cmbSalida.getValue());
+            actualizarEstadoReserva();
+        }
+    }
+
+    @FXML
+    void cancelarReserva(ActionEvent event) {
+        try {
+            getControladorReservas().cancelarReserva(Sesion.getDocumento());
+            mostrarVehiculos(cmbSalida.getValue());
+            actualizarEstadoReserva();
+            mostrarExito(lblMensaje, "Reserva cancelada");
         } catch (ReglaNegocioException e) {
             mostrarError(lblMensaje, e.getMessage());
         }

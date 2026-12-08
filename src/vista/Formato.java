@@ -5,6 +5,8 @@ import estaciones.Estacion;
 import java.time.format.DateTimeFormatter;
 import java.util.function.Function;
 import javafx.util.StringConverter;
+import reclamos.Reclamo;
+import reservas.Reserva;
 import vehiculos.Electrico;
 import vehiculos.Vehiculo;
 import viajes.Viaje;
@@ -53,6 +55,20 @@ public class Formato {
                 + "  -  " + viaje.getVehiculo().getCodigo()
                 + "  -  " + viaje.getOrigen().getCodigo() + " → " + destino
                 + "  -  " + plata(viaje.getImporte());
+    }
+
+    public static String reclamo(Reclamo reclamo) {
+        return "#" + reclamo.getNumero() + "  -  " + reclamo.getEstado()
+                + " (" + reclamo.getPrioridad() + ")  -  " + reclamo.getTipo()
+                + "  -  " + plata(reclamo.getMontoReclamado())
+                + "  -  " + reclamo.getDescripcion();
+    }
+
+    public static String reserva(Reserva reserva) {
+        return "Reserva #" + reserva.getNumero() + "  -  " + reserva.getVehiculo().getCodigo()
+                + " (" + reserva.getEstacion().getCodigo() + ")  -  " + reserva.getTipo()
+                + "  -  Hasta " + reserva.getVencimiento().format(FORMATO_FECHA)
+                + "  -  " + reserva.getEstado();
     }
 
     // Lugares libres en el destino para el tipo del vehiculo elegido

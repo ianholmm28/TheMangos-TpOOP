@@ -132,6 +132,41 @@
                   </VBox>
                </content>
             </Tab>
+
+            <!-- Gestionar reclamos -->
+            <Tab text="Gestionar reclamos">
+               <content>
+                  <VBox spacing="14.0" styleClass="card">
+                     <children>
+                        <Label styleClass="titulo" text="Gestionar reclamos" />
+                        <Label styleClass="subtitulo" text="Tomá reclamos en revisión, aprobalos para acreditar el reintegro o rechazarlos con observación." wrapText="true" />
+                        <ListView fx:id="lstReclamos" VBox.vgrow="ALWAYS">
+                           <placeholder>
+                              <Label styleClass="subtitulo" text="No hay reclamos registrados" />
+                           </placeholder>
+                        </ListView>
+                        <VBox spacing="6.0">
+                           <children>
+                              <Label styleClass="campo-label" text="Observación" />
+                              <TextField fx:id="txtObservacionReclamo" promptText="Ej: Se verificó la falla y corresponde reintegro" />
+                           </children>
+                        </VBox>
+                        <HBox spacing="10.0">
+                           <children>
+                              <Button mnemonicParsing="false" onAction="#tomarReclamoEnRevision" styleClass="boton-secundario" text="Tomar en revisión" />
+                              <Button mnemonicParsing="false" onAction="#aprobarReclamo" styleClass="boton-primario" text="Aprobar reintegro" />
+                              <Button mnemonicParsing="false" onAction="#rechazarReclamo" styleClass="boton-secundario" text="Rechazar" />
+                              <Button mnemonicParsing="false" onAction="#cerrarReclamo" styleClass="boton-secundario" text="Cerrar" />
+                           </children>
+                        </HBox>
+                        <Label fx:id="lblMensajeReclamo" managed="false" maxWidth="1.7976931348623157E308" styleClass="mensaje" visible="false" wrapText="true" />
+                     </children>
+                     <padding>
+                        <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />
+                     </padding>
+                  </VBox>
+               </content>
+            </Tab>
          </tabs>
          <padding>
             <Insets bottom="20.0" left="28.0" right="28.0" top="16.0" />

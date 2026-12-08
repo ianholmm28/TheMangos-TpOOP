@@ -20,6 +20,7 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TextField;
 import personal.Personal;
 import personal.Tecnico;
+import reclamos.Reclamo;
 import vehiculos.OrdenMantenimiento;
 import vehiculos.Vehiculo;
 import vista.Formato;
@@ -67,6 +68,15 @@ public class PanelOperadorController extends Pantalla implements Initializable {
     @FXML
     private Label lblMensajeTraslado;
 
+    // Gestionar reclamos
+    @FXML
+    private ListView<String> lstReclamos;
+    private List<Reclamo> reclamosMostrados = new ArrayList<>();
+    @FXML
+    private TextField txtObservacionReclamo;
+    @FXML
+    private Label lblMensajeReclamo;
+
     /**
      * Initializes the controller class.
      */
@@ -97,6 +107,7 @@ public class PanelOperadorController extends Pantalla implements Initializable {
         lstVehiculosTraslado.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
 
         cargarVehiculos();
+        cargarReclamos();
     }
 
     // Llena una lista con un renglon por vehiculo y guarda los vehiculos en el mismo orden
@@ -200,6 +211,92 @@ public class PanelOperadorController extends Pantalla implements Initializable {
             cargarVehiculos();
         } catch (ReglaNegocioException e) {
             mostrarError(lblMensajeTraslado, e.getMessage());
+        }
+    }
+
+    private void cargarReclamos() {
+        getControladorReclamos().controlarReclamosVencidos();
+        reclamosMostrados.clear();
+        lstReclamos.getItems().clear();
+        for (Reclamo reclamo : getControladorReclamos().getReclamos()) {
+            reclamosMostrados.add(reclamo);
+            lstReclamos.getItems().add(Formato.reclamo(reclamo) + "  -  Usuario " + reclamo.getUsuario().getDocumento());
+        }
+    }
+
+    private Reclamo reclamoElegido() {
+        int indice = lstReclamos.getSelectionModel().getSelectedIndex();
+        if (indice < 0 || indice >= reclamosMostrados.size()) {
+            return null;
+        }
+        return reclamosMostrados.get(indice);
+    }
+
+    @FXML
+    void tomarReclamoEnRevision(ActionEvent event) {
+        Reclamo reclamo = reclamoElegido();
+        if (reclamo == null) {
+            mostrarError(lblMensajeReclamo, "Seleccioná un reclamo de la lista");
+            return;
+        }
+        try {
+            getControladorReclamos().tomarEnRevision(reclamo.getNumero(), Sesion.getLegajo());
+            cargarReclamos();
+            mostrarExito(lblMensajeReclamo, "Reclamo #" + reclamo.getNumero() + " tomado en revisión");
+        } catch (ReglaNegocioException e) {
+            mostrarError(lblMensajeReclamo, e.getMessage());
+        }
+    }
+
+    @FXML
+    void aprobarReclamo(ActionEvent event) {
+        Reclamo reclamo = reclamoElegido();
+        if (reclamo == null) {
+            mostrarError(lblMensajeReclamo, "Seleccioná un reclamo de la lista");
+            return;
+        }
+        try {
+            getControladorReclamos().aprobarReclamo(reclamo.getNumero(), txtObservacionReclamo.getText().trim());
+            txtObservacionReclamo.clear();
+            cargarReclamos();
+            cargarVehiculos();
+            mostrarExito(lblMensajeReclamo, "Reclamo #" + reclamo.getNumero() + " aprobado y reintegro acreditado");
+        } catch (ReglaNegocioException e) {
+            mostrarError(lblMensajeReclamo, e.getMessage());
+        }
+    }
+
+    @FXML
+    void rechazarReclamo(ActionEvent event) {
+        Reclamo reclamo = reclamoElegido();
+        if (reclamo == null) {
+            mostrarError(lblMensajeReclamo, "Seleccioná un reclamo de la lista");
+            return;
+        }
+        try {
+            getControladorReclamos().rechazarReclamo(reclamo.getNumero(), txtObservacionReclamo.getText().trim());
+            txtObservacionReclamo.clear();
+            cargarReclamos();
+            mostrarExito(lblMensajeReclamo, "Reclamo #" + reclamo.getNumero() + " rechazado");
+        } catch (ReglaNegocioException e) {
+            mostrarError(lblMensajeReclamo, e.getMessage());
+        }
+    }
+
+    @FXML
+    void cerrarReclamo(ActionEvent event) {
+        Reclamo reclamo = reclamoElegido();
+        if (reclamo == null) {
+            mostrarError(lblMensajeReclamo, "Seleccioná un reclamo de la lista");
+            return;
+        }
+        try {
+            getControladorReclamos().cerrarReclamo(reclamo.getNumero(), txtObservacionReclamo.getText().trim());
+            txtObservacionReclamo.clear();
+            cargarReclamos();
+            mostrarExito(lblMensajeReclamo, "Reclamo #" + reclamo.getNumero() + " cerrado");
+        } catch (ReglaNegocioException e) {
+            mostrarError(lblMensajeReclamo, e.getMessage());
         }
     }
 }
